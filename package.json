@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "node build.mjs && PW=playwright node tools/make-assets.cjs"
+    "build": "node build.mjs",
+    "assets": "PW=playwright node tools/make-assets.cjs && cp dist/*.png src/static/",
+    "start": "npx --yes serve dist"
   },
   "keywords": [],
   "author": "",

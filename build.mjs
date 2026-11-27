@@ -594,4 +594,5 @@ fs.writeFileSync("dist/_headers", `/*
   Cache-Control: public, max-age=0, must-revalidate
 `);
 fs.writeFileSync("dist/_redirects", `https://www.residenciamoreto.com/* https://residenciamoreto.com/:splat 301!\n/index.html / 301\n`);
+for (const f of fs.readdirSync("src/static")) fs.copyFileSync(`src/static/${f}`, `dist/${f}`);
 console.log("pages:", pages.length, "→ dist/");
