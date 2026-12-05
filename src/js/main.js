@@ -111,8 +111,8 @@
       });
       dots.forEach(function (d, n) { d.setAttribute("aria-current", n === idx ? "true" : "false"); });
     };
-    var stop = function () { if (timer) { clearInterval(timer); timer = null; } };
-    var play = function () { stop(); if (!userPaused && slides.length > 1) timer = setInterval(function () { show(idx + 1); }, 6500); };
+    var stop = function () { if (timer) { clearInterval(timer); timer = null; } hero.classList.add("paused"); };
+    var play = function () { stop(); if (!userPaused && slides.length > 1) { timer = setInterval(function () { show(idx + 1); }, 6500); hero.classList.remove("paused"); } };
     dots.forEach(function (d, n) { d.addEventListener("click", function () { show(n); play(); }); });
     if (pp) {
       pp.setAttribute("aria-pressed", String(userPaused));
