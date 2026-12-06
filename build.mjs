@@ -528,7 +528,9 @@ ${teamSection}
 });
 
 function mapBlock() {
-  return `<div class="map"><button class="map-facade" type="button" data-src="https://www.google.com/maps?q=${encodeURIComponent(SITE.mapQuery)}&amp;output=embed" data-title="Mapa: Residencia Moreto, ${SITE.street}, ${SITE.locality}">${ico("pin")}Ver el mapa aquí<small>${SITE.street}, ${SITE.locality}</small></button></div><p class="mt-1"><a class="link-arrow" href="${mapsLink}" target="_blank" rel="noopener">Abrir en Google Maps ${ico("arrow")}</a></p>`;
+  const src = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapQuery)}&output=embed`;
+  return `<div class="map"><iframe src="${src.replace(/&/g, "&amp;")}" title="Mapa: Residencia Moreto, ${SITE.street}, ${SITE.locality}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+  <p class="mt-1"><a class="link-arrow" href="${mapsLink}" target="_blank" rel="noopener" >Abrir en Google Maps ${ico("arrow")}</a></p>`;
 }
 
 function contactList() {

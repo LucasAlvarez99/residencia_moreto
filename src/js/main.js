@@ -202,19 +202,6 @@
     }
   }
 
-  /* ───── Mapa bajo demanda (no carga Google hasta que se pide) ───── */
-  doc.querySelectorAll(".map-facade").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var f = doc.createElement("iframe");
-      f.src = btn.getAttribute("data-src");
-      f.title = btn.getAttribute("data-title");
-      f.loading = "lazy";
-      f.referrerPolicy = "no-referrer-when-downgrade";
-      btn.replaceWith(f);
-      track("map_load", { page_path: location.pathname });
-    });
-  });
-
   /* ───── Email anti-robots ───── */
   doc.querySelectorAll("[data-email]").forEach(function (el) {
     var addr = el.getAttribute("data-email").replace(" [at] ", "@");

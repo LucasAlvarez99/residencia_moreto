@@ -37,8 +37,6 @@ const S = "/tmp/claude-0/-home-claude/39409201-fb5a-5080-b46c-4042b9b8d6b8/scrat
     await p.evaluate(i => document.getElementById(i).scrollIntoView(), id); await p.waitForTimeout(1500);
     await p.screenshot({ path: S + "n-" + id + ".png" });
   }
-  // map facade
-  await p.click(".map-facade >> nth=0"); await p.waitForTimeout(300);
   out.push("map iframe loaded: " + await p.evaluate(() => !!document.querySelector(".map iframe")));
   // hero form validation + submit to /gracias
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400);
