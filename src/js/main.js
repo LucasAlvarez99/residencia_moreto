@@ -37,6 +37,7 @@
   /* ───── Header: se esconde al bajar, vuelve al subir ───── */
   var header = doc.querySelector(".site-header");
   if (header) {
+    var bar = doc.querySelector(".action-bar");
     var lastY = window.scrollY, ticking = false;
     var update = function () {
       var y = window.scrollY;
@@ -46,6 +47,10 @@
       if (y < 120 || menuOpen || focusInside) header.classList.remove("is-hidden");
       else if (y > lastY + 6) header.classList.add("is-hidden");
       else if (y < lastY - 6) header.classList.remove("is-hidden");
+      if (bar) {
+        if (y < 200 || y < lastY - 6) bar.classList.remove("is-hidden");
+        else if (y > lastY + 6) bar.classList.add("is-hidden");
+      }
       lastY = y;
       ticking = false;
     };

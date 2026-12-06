@@ -405,7 +405,7 @@ pages.push({
       </div>
       <div class="hero-phone"><span class="ph-ico">${ico("phone")}</span><div><small>¿Prefiere hablar? Llámenos</small><a href="tel:${SITE.phoneTel}" data-track="click_phone">${SITE.phoneDisplay}</a></div></div>
     </div>
-    <div>${leadForm("form-hero", { title: "Solicite asesoramiento", sub: "Deje sus datos y lo contactamos para orientarlo.", button: "Solicitar asesoramiento", compact: true, tag: "h2" })}</div>
+    <div class="hero-formcol">${leadForm("form-hero", { title: "Solicite asesoramiento", sub: "Deje sus datos y lo contactamos para orientarlo.", button: "Solicitar asesoramiento", compact: true, tag: "h2" })}</div>
   </div>
   <div class="hero-controls" role="group" aria-label="Control de fotos">${heroDots}<button class="pp" type="button" aria-pressed="false" aria-label="Pausar cambio automático de fotos">${ico("pause", "i-pause")}${ico("play", "i-play")}</button></div>
 </section>
