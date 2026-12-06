@@ -79,6 +79,8 @@ if (fs.existsSync("src/img")) {
   }
 }
 const photoJobs = [];
+const queued = new Set();
+const queue = (name, fn) => { if (!queued.has(name)) { queued.add(name); photoJobs.push(fn); } };
 const PH_COLORS = [["#14495c", "#2585a6"], ["#2585a6", "#14495c"], ["#b4500d", "#e8883a"], ["#1a6b88", "#0c2f3d"], ["#0c2f3d", "#2585a6"]];
 function placeholderSvg(name, icon, top = false) {
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -89,20 +91,20 @@ function photo(name, alt, { eager = false, sizes = "100vw", icon = "home", top =
   const attrs = `alt="${esc(alt)}" ${eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async"`;
   const found = FOUND[name];
   if (!found) {
-    photoJobs.push(async () => fs.writeFileSync(`dist/img/ph-${name}.svg`, placeholderSvg(name, icon, top)));
+    queue(name, async () => fs.writeFileSync(`dist/img/ph-${name}.svg`, placeholderSvg(name, icon, top)));
     const src = `/img/ph-${name}.svg`;
     return { full: src, tag: `<img src="${src}" width="1600" height="1067" ${attrs}>` };
   }
   if (!sharp) {
     const ext = path.extname(found.file);
-    photoJobs.push(async () => fs.copyFileSync(`src/img/${found.file}`, `dist/img/${name}${ext}`));
+    queue(name, async () => fs.copyFileSync(`src/img/${found.file}`, `dist/img/${name}${ext}`));
     const src = `/img/${name}${ext}`;
     return { full: src, tag: `<img src="${src}" width="${found.w}" height="${found.h}" ${attrs}>` };
   }
   const widths = [480, 960, 1600].filter((w) => w < found.w);
   widths.push(Math.min(found.w, 1600));
   const uniq = [...new Set(widths)];
-  photoJobs.push(async () => {
+  queue(name, async () => {
     for (const w of uniq) await sharp(`src/img/${found.file}`).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 78 }).toFile(`dist/img/${name}-${w}.webp`);
   });
   const big = uniq[uniq.length - 1];
@@ -362,10 +364,11 @@ const svcCard = (key, who, ticks) => {
 const heroSlides = HERO_SLIDES.map(([n, alt], i) => `<div class="hero-slide${i === 0 ? " is-active" : ""}"${i ? ' aria-hidden="true"' : ""}>${photo(n, alt, { eager: i === 0, sizes: "100vw", icon: ["home", "tree", "stairs"][i], top: true }).tag}</div>`).join("");
 const heroDots = HERO_SLIDES.map((_, i) => `<button class="dot" type="button" aria-label="Ver foto ${i + 1} de ${HERO_SLIDES.length}" aria-current="${i === 0}"></button>`).join("");
 
-const galleryItems = GALLERY.map((g) => {
-  const p = photo("g-" + g.name, g.alt, { sizes: "(min-width:640px) 340px, 82vw", icon: g.icon });
-  return `<figure class="g-item"><button class="g-open" type="button" data-full="${p.full}" data-title="${esc(g.title)}" data-alt="${esc(g.alt)}" aria-label="Ampliar foto: ${esc(g.title)}">${p.tag}<span class="zoom">${ico("expand")}</span></button><figcaption><span class="g-cat">${g.cat}</span><strong>${g.title}</strong><span>${g.text}</span></figcaption></figure>`;
+const slidesHtml = GALLERY.map((g, i) => {
+  const p = photo("g-" + g.name, g.alt, { sizes: "(min-width:1160px) 1120px, 100vw", icon: g.icon });
+  return `<button class="slide${i === 0 ? " is-active" : ""}" type="button" data-full="${p.full}" data-title="${esc(g.title)}" data-text="${esc(g.text)}" data-alt="${esc(g.alt)}" aria-label="Ampliar foto: ${esc(g.title)}">${p.tag}<span class="zoom">${ico("expand")}</span></button>`;
 }).join("");
+const thumbsHtml = GALLERY.map((g, i) => `<li><button class="thumb" type="button" aria-label="Ver foto ${i + 1} de ${GALLERY.length}: ${esc(g.title)}" aria-current="${i === 0}">${photo("g-" + g.name, "", { sizes: "150px", icon: g.icon }).tag}</button></li>`).join("");
 
 const teamSection = SITE.team.length
   ? `<section class="section" id="equipo" aria-labelledby="h-equipo"><div class="container"><div class="section-head center reveal"><span class="eyebrow">El equipo</span><h2 id="h-equipo">Las personas que <em>lo cuidan</em></h2><p class="lead">Profesionales con nombre y rostro, para que sepa con quién va a hablar.</p></div><div class="team reveal">${SITE.team
@@ -423,9 +426,10 @@ pages.push({
 <section class="section section-bg" id="galeria" aria-labelledby="h-gal">
   <div class="container">
     <div class="section-head reveal"><span class="eyebrow">Conozca la casa</span><h2 id="h-gal">Un recorrido por <em>la residencia</em></h2><p class="lead">Espacios y actividades del día a día. Toque una foto para verla en grande.</p></div>
-    <div class="gallery-wrap reveal">
-      <div class="g-nav"><button class="prev" type="button" aria-label="Fotos anteriores">${ico("arrow")}</button><button class="next" type="button" aria-label="Fotos siguientes">${ico("arrow")}</button></div>
-      <div class="gallery" data-gallery role="region" aria-label="Galería de fotos de la residencia">${galleryItems}</div>
+    <div class="stage reveal" data-gallery role="group" aria-roledescription="carrusel" aria-label="Fotos de la residencia">
+      <div class="stage-main">${slidesHtml}<button class="st-btn st-prev" type="button" aria-label="Foto anterior">${ico("arrow")}</button><button class="st-btn st-next" type="button" aria-label="Foto siguiente">${ico("arrow")}</button></div>
+      <div class="stage-info"><p class="stage-cap" aria-live="polite"><strong>${GALLERY[0].title}</strong><span>${GALLERY[0].text}</span></p><span class="stage-count">1 / ${GALLERY.length}</span></div>
+      <ul class="thumbs">${thumbsHtml}</ul>
     </div>
   </div>
   <dialog class="lightbox" id="lightbox" aria-label="Foto ampliada"><div class="lb-inner"><div class="lb-stage"><button class="lb-btn lb-close" type="button" aria-label="Cerrar foto">${ico("close")}</button><button class="lb-btn lb-prev" type="button" aria-label="Foto anterior">${ico("arrow")}</button><img alt=""><button class="lb-btn lb-next" type="button" aria-label="Foto siguiente">${ico("arrow")}</button></div><div class="lb-cap" aria-live="polite"></div></div></dialog>
@@ -441,7 +445,7 @@ ${teamSection}
       ${svcCard("breve", "Para recuperarse después de una operación, o para que la familia que cuida pueda descansar.", ["Estadía por el tiempo que se necesite", "Cuidado y asistencia durante la estadía", "Tranquilidad para el cuidador familiar"])}
       ${svcCard("dia", "Para quien prefiere seguir viviendo en su casa pero necesita compañía y actividades durante el día.", [SITE.centroDia, "Acompañamiento en un ambiente cuidado", "Sin dejar su domicilio"])}
     </div>
-    <p class="info-box reveal mt-2"><strong>¿No sabe cuál elegir?</strong> Es normal. Cuéntenos la situación y le recomendamos la opción más adecuada, aunque no sea la más grande.</p>
+    <p class="help reveal">Muchas familias llegan sin saber qué modalidad les conviene, y está bien que sea así. Llámenos al <a class="tel" href="tel:${SITE.phoneTel}" data-track="click_phone">${SITE.phoneDisplay}</a> o <a href="${waLink(WA_GENERIC)}" target="_blank" rel="noopener" data-track="click_whatsapp">escríbanos por WhatsApp</a> y lo charlamos: le preguntamos cómo está su familiar y le decimos con franqueza qué le queda mejor.</p>
   </div>
 </section>
 

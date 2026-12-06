@@ -20,17 +20,18 @@ const S = "/tmp/claude-0/-home-claude/39409201-fb5a-5080-b46c-4042b9b8d6b8/scrat
   // gallery + lightbox
   await p.evaluate(() => document.querySelector("#galeria").scrollIntoView()); await p.waitForTimeout(900);
   await p.screenshot({ path: S + "n-gal.png" });
-  await p.click(".g-open >> nth=2"); await p.waitForTimeout(300);
+  await p.click(".thumb >> nth=2"); await p.waitForTimeout(700);
+  out.push("caption after thumb: " + (await p.textContent(".stage-cap strong")) + " | count " + (await p.textContent(".stage-count")));
+  await p.click(".st-next"); await p.waitForTimeout(700);
+  out.push("caption after next: " + (await p.textContent(".stage-cap strong")));
+  await p.screenshot({ path: S + "n-stage.png" });
+  await p.click(".slide.is-active"); await p.waitForTimeout(300);
   out.push("lightbox open: " + await p.evaluate(() => document.getElementById("lightbox").open));
   out.push("lb caption: " + (await p.textContent(".lb-cap")).trim());
   await p.screenshot({ path: S + "n-lb.png" });
   await p.keyboard.press("ArrowRight"); out.push("after → : " + (await p.textContent(".lb-cap strong")));
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   out.push("closed: " + await p.evaluate(() => !document.getElementById("lightbox").open) + ", focus returned: " + await p.evaluate(() => document.activeElement.className));
-  // gallery next
-  const before = await p.evaluate(() => document.querySelector("[data-gallery]").scrollLeft);
-  await p.click(".g-nav .next"); await p.waitForTimeout(700);
-  out.push("gallery scrolled: " + (await p.evaluate(() => document.querySelector("[data-gallery]").scrollLeft) > before));
   // services, prestaciones, visit, contact
   for (const id of ["servicios", "prestaciones", "instalaciones", "contacto"]) {
     await p.evaluate(i => document.getElementById(i).scrollIntoView(), id); await p.waitForTimeout(1500);
