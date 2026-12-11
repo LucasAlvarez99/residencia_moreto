@@ -2,9 +2,18 @@
   "use strict";
   var doc = document;
   var root = doc.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var vh = window.innerHeight || root.clientHeight;
+
+  /* Lo que ya está en pantalla al cargar se muestra directo (sin parpadeo ni bloques en blanco).
+     Se marca ANTES de activar la clase .js, en el mismo ciclo, así el navegador nunca lo pinta oculto. */
+  var revealItems = [].slice.call(doc.querySelectorAll(".reveal, .frame"));
+  revealItems.forEach(function (el) {
+    var r = el.getBoundingClientRect();
+    if (r.top < vh && r.bottom > 0) el.classList.add("in", "no-anim");
+  });
   root.classList.add("js");
   root.classList.remove("no-js");
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.dataLayer = window.dataLayer || [];
   function track(name, params) {
     var e = { event: name };
@@ -31,6 +40,14 @@
     nav.addEventListener("click", function (e) { if (e.target.closest("a")) closeNav(false); });
     doc.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && nav.classList.contains("open")) closeNav(true);
+    });
+    // Tocar fuera del menú lo cierra (en el celular es lo esperable)
+    doc.addEventListener("click", function (e) {
+      if (nav.classList.contains("open") && !nav.contains(e.target) && !toggle.contains(e.target)) closeNav(false);
+    });
+    // Si se agranda la ventana (o se gira el celular) a modo escritorio, se cierra
+    window.addEventListener("resize", function () {
+      if (nav.classList.contains("open") && window.innerWidth > 1180) closeNav(false);
     });
   }
 
@@ -62,16 +79,18 @@
   }
 
   /* ───── Reveal ───── */
-  var items = doc.querySelectorAll(".reveal, .frame");
+  // Se dispara apenas el bloque asoma (threshold 0): en el celular las tarjetas altas
+  // ya no quedan en blanco esperando a estar casi enteras en pantalla.
+  var pending = revealItems.filter(function (el) { return !el.classList.contains("in"); });
   if ("IntersectionObserver" in window && !reduce) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
       });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    items.forEach(function (el) { io.observe(el); });
+    }, { rootMargin: "0px 0px -24px 0px", threshold: 0 });
+    pending.forEach(function (el) { io.observe(el); });
   } else {
-    items.forEach(function (el) { el.classList.add("in"); });
+    pending.forEach(function (el) { el.classList.add("in"); });
   }
 
   /* ───── Contadores ───── */
@@ -101,13 +120,13 @@
   /* ───── Slider del hero ───── */
   var hero = doc.querySelector("[data-hero]");
   if (hero) {
-    var slides = [].slice.call(hero.querySelectorAll(".hero-slide"));
+    var heroSlides = [].slice.call(hero.querySelectorAll(".hero-slide"));
     var dots = [].slice.call(hero.querySelectorAll(".dot"));
     var pp = hero.querySelector(".pp");
     var idx = 0, timer = null, userPaused = reduce;
     var show = function (i) {
-      idx = (i + slides.length) % slides.length;
-      slides.forEach(function (s, n) {
+      idx = (i + heroSlides.length) % heroSlides.length;
+      heroSlides.forEach(function (s, n) {
         var on = n === idx;
         s.classList.toggle("is-active", on);
         s.setAttribute("aria-hidden", on ? "false" : "true");
@@ -117,7 +136,7 @@
       dots.forEach(function (d, n) { d.setAttribute("aria-current", n === idx ? "true" : "false"); });
     };
     var stop = function () { if (timer) { clearInterval(timer); timer = null; } hero.classList.add("paused"); };
-    var play = function () { stop(); if (!userPaused && slides.length > 1) { timer = setInterval(function () { show(idx + 1); }, 6500); hero.classList.remove("paused"); } };
+    var play = function () { stop(); if (!userPaused && heroSlides.length > 1) { timer = setInterval(function () { show(idx + 1); }, 6500); hero.classList.remove("paused"); } };
     dots.forEach(function (d, n) { d.addEventListener("click", function () { show(n); play(); }); });
     if (pp) {
       pp.setAttribute("aria-pressed", String(userPaused));
@@ -129,31 +148,48 @@
         play();
       });
     }
-    hero.addEventListener("mouseenter", stop);
-    hero.addEventListener("mouseleave", play);
+    if (window.matchMedia("(hover: hover)").matches) {
+      hero.addEventListener("mouseenter", stop);
+      hero.addEventListener("mouseleave", play);
+    }
     hero.addEventListener("focusin", stop);
     hero.addEventListener("focusout", play);
-    doc.addEventListener("visibilitychange", function () { if (doc.hidden) stop(); else play(); });
+    var heroVisible = true;
+    doc.addEventListener("visibilitychange", function () { if (doc.hidden || !heroVisible) stop(); else play(); });
+    // Sin pasar fotos cuando el carrusel no se ve: ahorra batería y datos en el celular
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        heroVisible = entries[0].isIntersecting;
+        if (heroVisible && !doc.hidden) play(); else stop();
+      }).observe(hero);
+    }
     show(0); play();
   }
 
   /* ───── Galería: foto grande + miniaturas + ampliar ───── */
   var gal = doc.querySelector("[data-gallery]");
   if (gal) {
-    var slides = [].slice.call(gal.querySelectorAll(".slide"));
+    var galSlides = [].slice.call(gal.querySelectorAll(".slide"));
     var thumbs = [].slice.call(gal.querySelectorAll(".thumb"));
     var capEl = gal.querySelector(".stage-cap"), countEl = gal.querySelector(".stage-count");
     var cidx = 0, swiped = false;
     var showSlide = function (i) {
-      cidx = (i + slides.length) % slides.length;
-      slides.forEach(function (s, n) { s.classList.toggle("is-active", n === cidx); });
+      cidx = (i + galSlides.length) % galSlides.length;
+      galSlides.forEach(function (s, n) { s.classList.toggle("is-active", n === cidx); });
       thumbs.forEach(function (t, n) { t.setAttribute("aria-current", n === cidx ? "true" : "false"); });
-      var cur = slides[cidx];
-      capEl.innerHTML = "";
-      var t = doc.createElement("strong"); t.textContent = cur.getAttribute("data-title");
-      var x = doc.createElement("span"); x.textContent = cur.getAttribute("data-text") || "";
+      var active = galSlides[cidx];
+      capEl.textContent = "";
+      var t = doc.createElement("strong"); t.textContent = active.getAttribute("data-title");
+      var x = doc.createElement("span"); x.textContent = active.getAttribute("data-text") || "";
       capEl.appendChild(t); capEl.appendChild(x);
-      countEl.textContent = (cidx + 1) + " / " + slides.length;
+      countEl.textContent = (cidx + 1) + " / " + galSlides.length;
+      // La miniatura activa queda a la vista en el celular (la tira se desplaza sola)
+      var th = thumbs[cidx];
+      var strip = th && th.closest(".thumbs");
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        var li = th.parentNode;
+        strip.scrollTo({ left: li.offsetLeft - (strip.clientWidth - li.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" });
+      }
     };
     gal.querySelector(".st-prev").addEventListener("click", function () { showSlide(cidx - 1); });
     gal.querySelector(".st-next").addEventListener("click", function () { showSlide(cidx + 1); });
@@ -171,7 +207,7 @@
     });
 
     var dlg = doc.getElementById("lightbox");
-    var buttons = slides;
+    var buttons = galSlides;
     if (dlg && typeof dlg.showModal === "function") {
       var lbImg = dlg.querySelector("img"), lbCap = dlg.querySelector(".lb-cap");
       var cur = 0, opener = null;
@@ -180,7 +216,7 @@
         var b = buttons[cur];
         lbImg.src = b.getAttribute("data-full");
         lbImg.alt = b.getAttribute("data-alt") || "";
-        lbCap.innerHTML = "";
+        lbCap.textContent = "";
         var t = doc.createElement("strong"); t.textContent = b.getAttribute("data-title");
         var s = doc.createElement("small"); s.textContent = (cur + 1) + " de " + buttons.length;
         lbCap.appendChild(t); lbCap.appendChild(s);

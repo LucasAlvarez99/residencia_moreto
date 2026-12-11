@@ -60,7 +60,6 @@ const WA_SERVICE = {
 /* ───────────────────────── helpers ───────────────────────── */
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ico = (n, cls = "") => `<svg class="ico ${cls}" aria-hidden="true" focusable="false"><use href="#i-${n}"/></svg>`;
-const heroSvg = fs.readFileSync("src/svg/hero.svg", "utf8");
 
 /* ── Fotos: si existe src/img/<slot>.jpg|png|webp se optimiza a WebP responsive; si no, se usa un placeholder ── */
 let sharp = null;
@@ -396,7 +395,7 @@ pages.push({
   <div class="hero-slides">${heroSlides}</div>
   <div class="container hero-grid">
     <div>
-      <span class="eyebrow">Geriátrico en Villa Luro · Ciudad de Buenos Aires</span>
+      <span class="eyebrow eyebrow-pill">Geriátrico en Villa Luro<span class="hide-sm"> · Ciudad de Buenos Aires</span></span>
       <h1 id="h1">Un hogar cálido y seguro para su familiar, <em>en Villa Luro</em></h1>
       <p class="lead">Residencia Moreto es un geriátrico cerca del Parque Avellaneda y del límite con Floresta. Ofrecemos residencia permanente, residencia breve y centro de día, con un equipo que cuida, estimula y acompaña a cada persona.</p>
       <div class="cta-row">
@@ -530,7 +529,7 @@ ${teamSection}
 function mapBlock() {
   const src = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapQuery)}&output=embed`;
   return `<div class="map"><iframe src="${src.replace(/&/g, "&amp;")}" title="Mapa: Residencia Moreto, ${SITE.street}, ${SITE.locality}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
-  <p class="mt-1"><a class="link-arrow" href="${mapsLink}" target="_blank" rel="noopener" >Abrir en Google Maps ${ico("arrow")}</a></p>`;
+  <p class="mt-1"><a class="link-arrow" href="${mapsLink}" target="_blank" rel="noopener">Abrir en Google Maps ${ico("arrow")}</a></p>`;
 }
 
 function contactList() {
@@ -564,7 +563,7 @@ function servicePage(key, cfg) {
   <div class="prose reveal">${cfg.body}</div>
   <aside class="card reveal" aria-label="Resumen"><h2 class="h-sm">Qué incluye</h2><ul class="ticks">${cfg.includes.map((t) => `<li>${ico("check")}<span>${t}</span></li>`).join("")}</ul><a class="btn btn-primary" href="/contacto/?servicio=${key}#formulario" data-track="click_cta_${key}">Consultar por ${s.name.toLowerCase()}</a></aside>
 </div></section>
-<section class="section section-white"><div class="container"><div class="section-head center reveal"><h2>Preguntas sobre ${s.name.toLowerCase()}</h2></div><div class="reveal">${faqHtml(cfg.faq)}</div></div></section>
+<section class="section section-bg"><div class="container"><div class="section-head center reveal"><h2>Preguntas sobre ${s.name.toLowerCase()}</h2></div><div class="reveal">${faqHtml(cfg.faq)}</div></div></section>
 <section class="section"><div class="container"><div class="section-head reveal"><h2>Otras modalidades</h2></div><div class="related reveal">${related.map(([, r]) => `<a href="${r.path}">${r.name}<span>${r.short}</span></a>`).join("")}</div></div></section>
 ${ctaBand("Hablemos de su caso", "Cuéntenos la situación de su familiar y lo orientamos, sin compromiso.")}`
   };
